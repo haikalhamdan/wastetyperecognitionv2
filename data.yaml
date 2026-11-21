@@ -1,0 +1,12 @@
+# Dataset config for training. Edit `names` to match YOUR waste classes,
+# in the same order as tools/voc_to_yolo.py writes them (classes.txt).
+path: datasets/waste        # dataset root (relative to this file)
+train: images/train
+val: images/val
+
+names:
+  0: plastic
+  1: paper
+  2: glass
+  3: metal
+  4: organic

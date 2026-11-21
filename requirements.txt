@@ -1,0 +1,8 @@
+ultralytics>=8.3
+flask>=3.0
+opencv-python>=4.9
+numpy
+# Install PyTorch FIRST for your hardware (https://pytorch.org/get-started/locally/)
+# Optional, for faster CPU inference after export:
+# onnxruntime
+# openvino

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Waste Type Recognition v2</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #111; color: #eee; }
+    header { padding: 12px 20px; background: #1b1b1b; border-bottom: 1px solid #333; }
+    main { display: flex; flex-wrap: wrap; gap: 20px; padding: 20px; }
+    img { max-width: 100%; width: 720px; border-radius: 8px; background: #000; }
+    .panel { min-width: 260px; }
+    .stat { font-size: 1.4rem; margin: 4px 0 14px; }
+    .label { color: #999; font-size: .8rem; text-transform: uppercase; }
+    ul { padding-left: 18px; }
+  </style>
+</head>
+<body>
+  <header><strong>Waste Type Recognition v2</strong></header>
+  <main>
+    <img src="{{ url_for('video_feed') }}" alt="live detection">
+    <div class="panel">
+      <div class="label">FPS</div><div class="stat" id="fps">–</div>
+      <div class="label">Inference</div><div class="stat" id="ms">–</div>
+      <div class="label">Model</div><div class="stat" id="model">–</div>
+      <div class="label">Detected now</div>
+      <ul id="dets"></ul>
+    </div>
+  </main>
+  <script>
+    async function poll() {
+      try {
+        const s = await (await fetch('/stats')).json();
+        fps.textContent = s.fps;
+        ms.textContent = s.inference_ms + ' ms';
+        model.textContent = s.model + ' @' + s.imgsz;
+        dets.innerHTML = s.detections.map(d => `<li>${d.class} (${d.confidence})</li>`).join('');
+      } catch (e) {}
+      setTimeout(poll, 500);
+    }
+    poll();
+  </script>
+</body>
+</html>
