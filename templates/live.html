@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live detection - Waste Type Recognition v2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="{{ url_for('home') }}">Waste Type Recognition <span>v2</span></a>
+  <nav>
+    <a href="{{ url_for('home') }}">About the project</a>
+  </nav>
+</header>
+
+<main class="wrap live-main">
+  <h1 class="live-title">Live detection</h1>
+  <div class="live-grid">
+    <img src="{{ url_for('video_feed') }}" alt="Live camera view with detected waste outlined">
+    <aside class="live-panel">
+      <div class="label">Frames per second</div><div class="stat" id="fps">-</div>
+      <div class="label">Time to detect a frame</div><div class="stat" id="ms">-</div>
+      <div class="label">Model</div><div class="stat" id="model">-</div>
+      <div class="label">In view now</div>
+      <ul id="dets"><li>Nothing yet</li></ul>
+    </aside>
+  </div>
+</main>
+
+<script>
+  const $ = id => document.getElementById(id);
+  async function poll() {
+    try {
+      const s = await (await fetch('/stats')).json();
+      $('fps').textContent = s.fps;
+      $('ms').textContent = s.inference_ms + ' ms';
+      $('model').textContent = s.model + ' @' + s.imgsz;
+      $('dets').innerHTML = s.detections.length
+        ? s.detections.map(d => `<li class="${d.class.toLowerCase().startsWith('non') ? 'warn' : 'ok'}">${d.class} (${d.confidence})</li>`).join('')
+        : '<li>Nothing yet</li>';
+    } catch (e) {}
+    setTimeout(poll, 500);
+  }
+  poll();
+</script>
+</body>
+</html>

@@ -72,7 +72,7 @@ class Detector(threading.Thread):
             i: tuple(int(c) for c in np.random.RandomState(i).randint(60, 255, 3))
             for i in self.names
         }
-        # self.half = str(DEVICE or "").lower() not in ("", "cpu") or _cuda_available()
+        # FP32 by default: it was faster than FP16 on a GTX 1650. Set HALF=1 to try FP16.
         self.half = os.getenv("HALF", "0") == "1" and _cuda_available()
         self.cond = threading.Condition()
         self.jpeg = None
@@ -165,8 +165,13 @@ def mjpeg_stream():
 
 
 @app.route("/")
-def index():
-    return render_template("index.html")
+def home():
+    return render_template("landing.html")
+
+
+@app.route("/live")
+def live():
+    return render_template("live.html")
 
 
 @app.route("/video_feed")

@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Waste Type Recognition v2</title>
+  <meta name="description" content="Real-time detection of biodegradable and non-biodegradable waste from a webcam, running on a laptop GPU.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="{{ url_for('home') }}">Waste Type Recognition <span>v2</span></a>
+  <nav>
+    <a href="#classes">What it sees</a>
+    <a href="#how">How it works</a>
+    <a href="#speed">Speed</a>
+    <a href="#results">Results</a>
+    <a class="btn btn-small" href="{{ url_for('live') }}">Open live detection</a>
+  </nav>
+</header>
+
+<main>
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap hero-copy">
+    <h1>Point a camera at waste.<br>Know where it goes.</h1>
+    <p class="lead">A detector that tells biodegradable waste from non-biodegradable waste in real time, from an ordinary webcam, on a laptop.</p>
+    <div class="actions">
+      <a class="btn" href="{{ url_for('live') }}">Try live detection</a>
+      <a class="btn btn-ghost" href="#how">See how it works</a>
+    </div>
+  </div>
+
+  <div class="belt-scene" aria-label="Animation: waste items travel along a conveyor belt while the detector draws a labelled box around each one">
+    <svg viewBox="0 64 900 262" preserveAspectRatio="xMidYMid slice" role="img" aria-hidden="true">
+      <!-- backdrop grid -->
+      <defs>
+        <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
+          <path d="M30 0H0V30" fill="none" stroke="#14221C" stroke-opacity=".07"/>
+        </pattern>
+      </defs>
+      <rect width="900" height="360" fill="url(#grid)"/>
+
+      <!-- belt -->
+      <rect x="0" y="250" width="900" height="64" fill="#1D2B26"/>
+      <rect x="0" y="250" width="900" height="6" fill="#32463E"/>
+      <line class="belt-line" x1="0" y1="288" x2="900" y2="288" stroke="#4E6A5F" stroke-width="4" stroke-dasharray="26 22"/>
+      <rect x="0" y="314" width="900" height="46" fill="#14221C"/>
+      <g fill="#32463E">
+        <circle cx="90" cy="337" r="13"/><circle cx="300" cy="337" r="13"/><circle cx="510" cy="337" r="13"/><circle cx="720" cy="337" r="13"/>
+      </g>
+
+      <g transform="translate(0,250)">
+        <!-- plastic bottle -->
+        <g class="item" style="--d:-1s">
+          <g class="drift">
+            <rect x="14" y="-136" width="18" height="16" rx="3" fill="#2B6CB0"/>
+            <path d="M8 -120 H38 Q46 -100 46 -84 V-6 Q46 0 40 0 H6 Q0 0 0 -6 V-84 Q0 -100 8 -120Z" fill="#9CC7E8" fill-opacity=".85" stroke="#5C9BC9" stroke-width="2"/>
+            <rect x="0" y="-70" width="46" height="34" fill="#2B6CB0" fill-opacity=".85"/>
+            <g class="det warn">
+              <rect class="box" x="-12" y="-150" width="70" height="162" rx="4"/>
+              <rect class="tag" x="-12" y="-176" width="172" height="26" rx="4"/>
+              <text x="-4" y="-158">Non-biodegradable 0.97</text>
+            </g>
+          </g>
+        </g>
+
+        <!-- leaf -->
+        <g class="item" style="--d:-4.2s">
+          <g class="drift">
+            <path d="M0 -4 C 6 -70 60 -88 118 -80 C 112 -22 66 2 0 -4Z" fill="#3FAE6A"/>
+            <path d="M4 -6 C 40 -34 76 -56 112 -76" fill="none" stroke="#1F6E41" stroke-width="3" stroke-linecap="round"/>
+            <path d="M40 -32 L 52 -56 M66 -50 L 78 -26 M54 -42 L 40 -60" fill="none" stroke="#1F6E41" stroke-width="2" stroke-linecap="round"/>
+            <g class="det ok">
+              <rect class="box" x="-12" y="-96" width="144" height="108" rx="4"/>
+              <rect class="tag" x="-12" y="-122" width="144" height="26" rx="4"/>
+              <text x="-4" y="-104">Biodegradable 0.94</text>
+            </g>
+          </g>
+        </g>
+
+        <!-- can -->
+        <g class="item" style="--d:-7.4s">
+          <g class="drift">
+            <rect x="0" y="-84" width="52" height="84" rx="6" fill="#C9D1D6" stroke="#8D9AA3" stroke-width="2"/>
+            <rect x="0" y="-60" width="52" height="22" fill="#E04F3F"/>
+            <ellipse cx="26" cy="-84" rx="24" ry="5" fill="#E3E8EB" stroke="#8D9AA3" stroke-width="2"/>
+            <g class="det warn">
+              <rect class="box" x="-12" y="-100" width="76" height="112" rx="4"/>
+              <rect class="tag" x="-12" y="-126" width="172" height="26" rx="4"/>
+              <text x="-4" y="-108">Non-biodegradable 0.99</text>
+            </g>
+          </g>
+        </g>
+
+        <!-- banana peel -->
+        <g class="item" style="--d:-10.6s">
+          <g class="drift">
+            <path d="M0 -6 C 10 -58 70 -66 112 -34 C 84 -40 44 -34 20 0 Z" fill="#EBC94B" stroke="#B8942A" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M104 -36 L 118 -48" stroke="#6B4E1E" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="52" cy="-44" r="2.5" fill="#8A6A1E"/><circle cx="72" cy="-46" r="2" fill="#8A6A1E"/>
+            <g class="det ok">
+              <rect class="box" x="-12" y="-76" width="140" height="88" rx="4"/>
+              <rect class="tag" x="-12" y="-102" width="144" height="26" rx="4"/>
+              <text x="-4" y="-84">Biodegradable 0.96</text>
+            </g>
+          </g>
+        </g>
+
+        <!-- plastic bag -->
+        <g class="item" style="--d:-13.4s">
+          <g class="drift">
+            <path d="M6 0 C -8 -34 6 -66 30 -76 C 36 -92 62 -92 66 -76 C 92 -64 98 -30 84 0 Z" fill="#F4F6F4" stroke="#B6C0BB" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M28 -70 C 34 -44 30 -22 24 -6 M60 -70 C 56 -44 62 -22 70 -6" fill="none" stroke="#D3DAD6" stroke-width="2.5"/>
+            <g class="det warn">
+              <rect class="box" x="-14" y="-98" width="116" height="110" rx="4"/>
+              <rect class="tag" x="-14" y="-124" width="172" height="26" rx="4"/>
+              <text x="-6" y="-106">Non-biodegradable 0.92</text>
+            </g>
+          </g>
+        </g>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<!-- CLASSES -->
+<section id="classes" class="classes">
+  <div class="split bio">
+    <div class="split-inner">
+      <h2>Biodegradable</h2>
+      <p>Waste that breaks down naturally: food scraps, peels, leaves. It can go to compost instead of landfill.</p>
+    </div>
+    <svg class="split-art" viewBox="0 0 260 200" aria-hidden="true">
+      <circle cx="130" cy="100" r="86" fill="#fff" fill-opacity=".14"/>
+      <path d="M60 150 C 66 70 130 40 205 50 C 200 124 150 160 60 150Z" fill="#fff" fill-opacity=".92"/>
+      <path d="M64 148 C 108 112 150 84 198 54" fill="none" stroke="#1F8F55" stroke-width="5" stroke-linecap="round"/>
+      <path d="M104 118 L 122 86 M142 94 L 160 124 M124 106 L 106 82" fill="none" stroke="#1F8F55" stroke-width="3.5" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="split non">
+    <div class="split-inner">
+      <h2>Non&#8209;biodegradable</h2>
+      <p>Waste that stays for decades: plastic bottles, bags, cans. It needs sorting so it can be recycled.</p>
+    </div>
+    <svg class="split-art" viewBox="0 0 260 200" aria-hidden="true">
+      <circle cx="130" cy="100" r="86" fill="#fff" fill-opacity=".16"/>
+      <rect x="112" y="28" width="36" height="16" rx="4" fill="#14221C"/>
+      <path d="M104 44 H156 Q172 70 172 96 V172 Q172 182 162 182 H98 Q88 182 88 172 V96 Q88 70 104 44Z" fill="#fff" fill-opacity=".94"/>
+      <rect x="88" y="98" width="84" height="46" fill="#14221C" fill-opacity=".85"/>
+    </svg>
+  </div>
+</section>
+
+<!-- HOW -->
+<section id="how" class="section">
+  <div class="wrap">
+    <h2 class="h2">From camera to boxes in four steps</h2>
+    <p class="intro">Each step runs on its own, so a slow step never makes the picture lag behind what is in front of the camera.</p>
+
+    <ol class="steps" data-reveal>
+      <li>
+        <span class="n">1</span>
+        <h3>The camera keeps the newest frame</h3>
+        <p>One thread reads the webcam all the time and throws away older frames, so the detector always sees what is happening now.</p>
+      </li>
+      <li>
+        <span class="n">2</span>
+        <h3>YOLO11n looks for waste</h3>
+        <p>A small one-stage detector finds each item, draws its box and picks one of two classes.</p>
+      </li>
+      <li>
+        <span class="n">3</span>
+        <h3>The frame gets its labels</h3>
+        <p>Boxes, class names and confidence scores are drawn on the frame, which is then compressed to JPEG.</p>
+      </li>
+      <li>
+        <span class="n">4</span>
+        <h3>Flask streams it to the browser</h3>
+        <p>The result plays as live video. Open it in more than one tab and the model still runs only once.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- SPEED -->
+<section id="speed" class="section speed">
+  <div class="wrap speed-grid">
+    <div>
+      <h2 class="h2">Why version 2 feels instant</h2>
+      <p>Version 1 used Faster R-CNN, a two-stage detector that works hard on every frame. Version 2 uses a one-stage YOLO11n model, a separate thread for the camera, and full-precision maths, which suits the GTX 1650 better than half precision.</p>
+      <p>A 30 FPS webcam hands over a new frame every 33 ms. The model has to finish inside that window, and it does.</p>
+    </div>
+
+    <figure class="budget" data-reveal>
+      <figcaption>Time to detect one frame, out of the 33 ms a 30 FPS webcam allows</figcaption>
+      <div class="bar-row">
+        <span class="bar-label">Test-set benchmark</span>
+        <div class="bar"><i style="--w:19.8%"></i></div>
+        <b>6.6 ms</b>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">Inside the live app</span>
+        <div class="bar"><i style="--w:46.5%"></i></div>
+        <b>15.5 ms</b>
+      </div>
+      <div class="bar-row total">
+        <span class="bar-label">Webcam frame</span>
+        <div class="bar full"></div>
+        <b>33 ms</b>
+      </div>
+      <p class="note">Measured on a GTX 1650 laptop. The live page reached 35 FPS, which is about as fast as the webcam can deliver.</p>
+    </figure>
+  </div>
+</section>
+
+<!-- RESULTS -->
+<section id="results" class="section">
+  <div class="wrap">
+    <h2 class="h2">How well it works</h2>
+    <p class="intro">Scores on 398 photos the model never trained on.</p>
+    <dl class="figures" data-reveal>
+      <div><dt>Accuracy at 50% overlap (mAP50)</dt><dd><span class="count" data-to="0.995" data-dec="3">0.995</span></dd></div>
+      <div><dt>Accuracy at tighter overlap (mAP50-95)</dt><dd><span class="count" data-to="0.958" data-dec="3">0.958</span></dd></div>
+      <div><dt>Labelled photos used</dt><dd><span class="count" data-to="1978" data-dec="0">1,978</span></dd></div>
+      <div><dt>Waste classes</dt><dd><span class="count" data-to="2" data-dec="0">2</span></dd></div>
+    </dl>
+    <p class="caveat">The test photos look a lot like the training photos, so real-world accuracy can be lower with new backgrounds, lighting or items. Adding photos from your own webcam and retraining is the fix.</p>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta">
+  <div class="wrap">
+    <h2>See it on your own camera</h2>
+    <p>Allow camera access on this computer, hold up an item and watch the box appear.</p>
+    <a class="btn btn-light" href="{{ url_for('live') }}">Open live detection</a>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <p>Built with YOLO11 (Ultralytics), PyTorch, OpenCV and Flask. Trained on a Roboflow dataset, licensed CC BY 4.0.</p>
+    <p>Waste Type Recognition v2</p>
+  </div>
+</footer>
+
+<script>
+  // Reveal: the pipeline line, the speed bars and the number count-up start when scrolled into view.
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const targets = document.querySelectorAll('[data-reveal]');
+
+  function countUp(el) {
+    const to = parseFloat(el.dataset.to), dec = parseInt(el.dataset.dec, 10);
+    if (reduce) return;
+    const t0 = performance.now(), dur = 1400;
+    (function tick(now) {
+      const p = Math.min((now - t0) / dur, 1), e = 1 - Math.pow(1 - p, 3);
+      el.textContent = (to * e).toLocaleString('en-US', {minimumFractionDigits: dec, maximumFractionDigits: dec});
+      if (p < 1) requestAnimationFrame(tick);
+    })(t0);
+  }
+
+  if ('IntersectionObserver' in window && !reduce) {
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        if (!en.isIntersecting) return;
+        en.target.classList.add('in');
+        en.target.querySelectorAll('.count').forEach(countUp);
+        io.unobserve(en.target);
+      });
+    }, {threshold: .35});
+    targets.forEach(t => io.observe(t));
+  } else {
+    targets.forEach(t => t.classList.add('in'));
+  }
+</script>
+</body>
+</html>
